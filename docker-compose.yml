@@ -16,6 +16,7 @@ services:
       context: ./docker/php
     volumes:
       - ./src:/var/www/html
+      - vendor-data:/var/www/html/vendor
     depends_on:
       db:
         condition: service_healthy
@@ -49,3 +50,4 @@ services:
 
 volumes:
   db-data: {}
+  vendor-data: {}

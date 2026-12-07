@@ -76,13 +76,18 @@ class AssetItemController extends Controller
 
     // 状態変更処理を行う
     // リクエストクラス、既存の個体の値を受け取り、モデルで状態更新するメソッドに引数をわたす
-    public function updateStatus(ChangeAssetItemStatusRequest $request, AssetItem $assetItem){
-        $validated=$request->validated();
+    // 
+    public function updateStatus(ChangeAssetItemStatusRequest $request, AssetItem $assetItem)
+    {
+        $validated = $request->validated();
+        
+        match ($validated['status']) {
+            AssetItem::STATUS_REPAIRING => $assetItem->startRepair(),
+            AssetItem::STATUS_AVAILABLE => $assetItem->finishRepair(),
+            AssetItem::STATUS_DISPOSED => $assetItem->dispose($validated['disposed_on']),
+        };
 
-        $assetItem->updateStatus($validated);
-
-        return redirect('/admin/asset-items/' . $assetItem->asset_items_id)
-        ->with('success','状態変更処理に成功しました。');
+        return redirect('/admin/asset-items/' . $assetItem->asset_item_id)
+            ->with('success', '状態変更処理に成功しました。');
     }
 }
- 

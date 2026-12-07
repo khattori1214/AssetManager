@@ -80,18 +80,18 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/asset-items', [AssetItemController::class, 'store']);
 
     // 個体一覧・検索画面一覧
-    Route::get('/admin/asset-items',[AssetItemController::class,'index']);
+    Route::get('/admin/asset-items', [AssetItemController::class, 'index']);
 
     // 個体詳細画面を表示
-    Route::get('/admin/asset-items/{assetItem}',[AssetItemController::class,'show']);
+    Route::get('/admin/asset-items/{assetItem}', [AssetItemController::class, 'show']);
 
     // 個体編集画面を表示
-    Route::get('/admin/asset-items/{assetItem}/edit',[AssetItemController::class,'edit']);
+    Route::get('/admin/asset-items/{assetItem}/edit', [AssetItemController::class, 'edit']);
 
     // 個体編集を行う
-    Route::put('/admin/asset-items/{assetItem}',[AssetItemController::class,'update']);
-    
+    Route::put('/admin/asset-items/{assetItem}', [AssetItemController::class, 'update']);
+
     // 状態変更を行う
-    Route::patch('/admin/asset-items/{assetItem}/status',[AssetItemController::class,'updateStatus']);
+    Route::patch('/admin/asset-items/{assetItem}/status', [AssetItemController::class, 'updateStatus']);
 
 });

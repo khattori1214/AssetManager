@@ -25,6 +25,10 @@ class AssetItem extends Model
         'disposed_on' => 'date'
     ];
 
+    public const STATUS_AVAILABLE = 'available';
+    public const STATUS_LOANED = 'loaned';
+    public const STATUS_REPAIRING = 'repairing';
+    public const STATUS_DISPOSED = 'disposed';
 
     public function asset()
     {
@@ -47,7 +51,7 @@ class AssetItem extends Model
     public function createAsset(array $validated): AssetItem
     {
         $this->fill($validated);
-        $this->status = 'available';
+        $this->status = self::STATUS_AVAILABLE;
         $this->save();
 
         return $this;
@@ -127,16 +131,15 @@ class AssetItem extends Model
     }
 
     // 個体状態を変更する
-
-    public function updateStatus(array $validated)
+    public function startRepair()
     {
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () {
 
             $Item = AssetItem::whereKey($this->asset_item_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $canChange = $Item->canTransitionTo($validated['status']);
+            $canChange = $Item->canStartRepair();
 
             if ($canChange === false) {
                 throw ValidationException::withMessages([
@@ -144,31 +147,70 @@ class AssetItem extends Model
                 ]);
             }
 
-            $Item->status = $validated['status'];
-
-            if ($validated['status'] === 'disposed') {
-                $Item->disposed_on = $validated['disposed_on'];
-            } else {
-                $Item->disposed_on = null;
-            }
+            $Item->status = self::STATUS_REPAIRING;
 
             $Item->save();
 
         });
     }
 
+    public function finishRepair()
+    {
+        DB::transaction(function () {
+
+            $Item = AssetItem::whereKey($this->asset_item_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $canChange = $Item->canFinishRepair();
+
+            if ($canChange === false) {
+                throw ValidationException::withMessages([
+                    'status' => '現在の状態から変更できません。'
+                ]);
+            }
+
+            $Item->status = self::STATUS_AVAILABLE;
+
+            $Item->save();
+        });
+    }
+
+    public function dispose($disposedOn)
+    {
+        DB::transaction(function () use ($disposedOn) {
+
+            $Item = AssetItem::whereKey($this->asset_item_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $canChange = $Item->canDispose();
+
+            if ($canChange === false) {
+                throw ValidationException::withMessages([
+                    'status' => '現在の状態から変更できません。'
+                ]);
+            }
+
+            $Item->status = self::STATUS_DISPOSED;
+            $Item->disposed_on = $disposedOn;
+
+            $Item->save();
+        });
+    }
+
     // 個体が更新できるかどうかを判定するメソッドを切り出す
     public function canTransitionTo(string $status): bool
     {
-        if ($this->status === 'available') {
+        if ($this->status === self::STATUS_AVAILABLE) {
             //　変更後の値
-            if ($status === 'repairing' || $status === 'disposed') {
+            if ($status === self::STATUS_REPAIRING || $status === self::STATUS_DISPOSED) {
                 return true;
             }
         }
 
-        if ($this->status === 'repairing') {
-            if ($status === 'available' || $status === 'disposed') {
+        if ($this->status === self::STATUS_REPAIRING) {
+            if ($status === self::STATUS_AVAILABLE || $status === self::STATUS_DISPOSED) {
                 return true;
             }
 
@@ -180,14 +222,43 @@ class AssetItem extends Model
     // 個体の管理状態変更を実装
     public function markAsLoaned($assetItemId): void
     {
-        $this->status='loaned';
+        $this->status = self::STATUS_LOANED;
         $this->save();
     }
 
     // 個体の管理状態変更を実装
     public function markAsAvailable($assetItemId): void
     {
-        $this->status='available';
+        $this->status = self::STATUS_AVAILABLE;
         $this->save();
     }
+
+    // 修理を開始できるか
+    public function canStartRepair(): bool
+    {
+        if ($this->status === self::STATUS_AVAILABLE) {
+            return true;
+        }
+        return false;
+    }
+
+    // 修理を完了して貸出可能へ戻せるか
+    public function canFinishRepair(): bool
+    {
+        if ($this->status === self::STATUS_REPAIRING) {
+            return true;
+        }
+        return false;
+    }
+
+    // 廃棄できるか
+    public function canDispose(): bool
+    {
+        if ($this->status === self::STATUS_AVAILABLE || $this->status === self::STATUS_REPAIRING) {
+            return true;
+        }
+        return false;
+    }
+
+
 }
