@@ -20,6 +20,7 @@
             <tr>
                 <th>NO.</th>
                 <th>資産名</th>
+                <th>管理番号</th>
                 <th>カテゴリ</th>
                 <th>種別</th>
                 <th>貸出日</th>
@@ -32,6 +33,7 @@
                 <tr>
                     <td>{{ $loop->iteration }}</td>
                     <td>{{ $history->asset_name }}</td>
+                    <td>{{ $history->management_no }}</td>
                     <td>{{ $history->category_name }}</td>
                     <td>貸出資産</td>
                     <td>{{ $history->loan_date }}</td>

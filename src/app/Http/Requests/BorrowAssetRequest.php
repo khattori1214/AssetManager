@@ -24,11 +24,11 @@ class BorrowAssetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'asset_id' => [
+            'asset_item_id' => [
                 'required',
                 'integer',
-                Rule::exists('assets', 'asset_id')
-                    ->where('asset_type', 'loan'),
+                Rule::exists('asset_items', 'asset_item_id')
+                    ->where('status', 'available'),
             ],
         ];
     }

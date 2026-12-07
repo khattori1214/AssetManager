@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\LoanHistory;
+use App\Models\AssetItem;
 use Illuminate\Http\Request;
 use App\Models\ConsumableHistory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Http\Requests\AcquireAssetRequest;
 use App\Http\Requests\BorrowAssetRequest;
+use Carbon\CarbonInterface;
 use Exception;
+use Illuminate\Validation\ValidationException;
 
 class AssetApplicationController extends Controller
 {
@@ -31,11 +34,6 @@ class AssetApplicationController extends Controller
         $overdueCount = LoanHistory::countOverdue($user);
         $isLocked = LoanHistory::isLoanLocked($user);
 
-        foreach ($loanAssetData as $asset) {
-            $asset->is_borrowed =
-                LoanHistory::isBorrowed($asset);
-        }
-
         return view('assets.index', [
             'loanAssetData' => $loanAssetData,
             'consumableAssetData' => $consumableAssetData,
@@ -43,7 +41,6 @@ class AssetApplicationController extends Controller
             'overdueCount' => $overdueCount,
         ]);
     }
-
 
     public function acquire(AcquireAssetRequest $request)
     {
@@ -54,7 +51,7 @@ class AssetApplicationController extends Controller
         $quantity = $validated['quantity'];
 
         if (!$asset) {
-            throw new \Exception;
+            return back()->with('error', '資産が見つかりません。');
         }
 
         // 最大申請数チェック
@@ -78,31 +75,48 @@ class AssetApplicationController extends Controller
             );
         }
 
-        // 在庫不足
-        if ($asset->stock < $validated['quantity']) {
-            return back()->with(
-                'error',
-                '在庫数が不足しています。'
+        DB::transaction(function () use ($assetId, $user, $quantity) {
+
+            $asset = Asset::whereKey($assetId)
+                ->where('asset_type', 'consumable')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$asset) {
+                throw ValidationException::withMessages([
+                    'error' => '資産が見つかりません'
+                ]);
+            }
+
+            // 在庫不足
+            if ($asset->stock < $quantity) {
+                throw ValidationException::withMessages([
+                    'error' => '在庫数が不足しています。'
+                ]);
+            }
+
+            $updated = $asset->decreaseStock(
+                $quantity,
             );
-        }
 
-        DB::transaction(function () use ($asset, $user, $quantity) {
-
+            if ($updated !== 1) {
+                throw ValidationException::withMessages([
+                    'error' => '在庫の更新に失敗しました。'
+                ]);
+            }
             ConsumableHistory::registerHistory(
                 $user,
                 $asset,
                 $quantity,
             );
 
-            $asset->decreaseStock(
-                $quantity,
-            );
         });
 
         return back()->with(
             'success',
             '取得申請が完了しました。'
         );
+
     }
     /**
      * 貸出資産の貸出処理
@@ -112,38 +126,11 @@ class AssetApplicationController extends Controller
         $validated = $request->validated();
         $user = Auth::user();
         $userId = $user->user_id;
-        $assetId = $validated['asset_id'];
-        $asset = Asset::findLoan($assetId);
-
-        if (!$asset) {
-            throw new \Exception;
-        }
-        // if (!$asset) {
-        //     return back()->with('error', __('messages.asset.asset_not_found'));
-        // }
-
-        // 7日以上超過している場合は貸出不可
-        if (LoanHistory::isLoanLocked($user)) {
-            return back()->with(
-                'error',
-                '選択した資産は、すでに貸出中です。'
-            );
-        }
-
-        // すでに貸出中
-        if (LoanHistory::isBorrowed($asset)) {
-            return back()->with(
-                'error',
-                __('messages.asset.already_borrowed')
-            );
-        }
-
-        $dueDate = now()->addDays($asset->max_loan_days);
+        $assetItemId = $validated['asset_item_id'];
 
         loanHistory::borrow(
             $user,
-            $asset,
-            $dueDate
+            $assetItemId,
         );
 
         return back()->with(

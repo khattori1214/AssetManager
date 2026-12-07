@@ -23,6 +23,15 @@ class Asset extends Model
         'monthly_request_limit',
     ];
 
+    public function assetItems()
+    {
+        return $this->hasMany(
+            AssetItem::class,
+            'asset_id',
+            'asset_id'
+        );
+    }
+
     /**
      * Summary of decreaseStock   
      * @param mixed $quantity
@@ -30,7 +39,7 @@ class Asset extends Model
      */
     public function decreaseStock(int $quantity): int
     {
-        return Asset::where('asset_id',$this->asset_id)
+        return Asset::where('asset_id', $this->asset_id)
             ->where('asset_type', 'consumable')
             ->where('stock', '>=', $quantity)
             ->decrement('stock', $quantity);
@@ -48,7 +57,7 @@ class Asset extends Model
     /**
      * 資産IDから貸出カテゴリ情報付きで資産を取得する
      */
-    public static function findLoan(int $assetId): ?Asset
+    public static function findLoan(int $assetItemId): ?Asset
     {
         return Asset::join(
             'loan_categories',
@@ -56,7 +65,13 @@ class Asset extends Model
             '=',
             'loan_categories.category_id'
         )
-            ->where('assets.asset_id', $assetId)
+            ->join(
+                'asset_items',
+                'asset_items.asset_id',
+                '=',
+                'assets.asset_id',
+            )
+            ->where('asset_items.asset_Item_id', $assetItemId)
             ->where('assets.asset_type', 'loan')
             ->select(
                 'assets.*',
@@ -64,7 +79,6 @@ class Asset extends Model
             )
             ->first();
     }
-
     /**
      * 消耗品情報を取得する
      */
@@ -110,45 +124,37 @@ class Asset extends Model
             'assets.category_id',
             '=',
             'loan_categories.category_id'
-        )->leftJoin('loan_histories', function ($join) {
-            $join->on(
-                'loan_histories.asset_id',
-                '=',
-                'assets.asset_id'
-            )
-                ->whereNull('loan_histories.return_date');
-        })
-            ->where('assets.asset_type', 'loan')
+        )->where('assets.asset_type', 'loan')
             ->select(
                 'assets.*',
                 'loan_categories.category_name',
                 'loan_categories.max_loan_days',
 
-            );
-
-        if (!empty($keyword)) {
-            $query->where(
-                'assets.asset_name',
-                'like',
-                '%' . $keyword . '%'
-            );
-        }
-
+            )->withCount([
+                    'assetItems as available_count' => function ($query) {
+                        $query->where('status', 'available');
+                    }
+                ])
+            ->with([
+                'assetItems' => function ($query) {
+                    $query->where('status', 'available');
+                }
+            ]);
 
         if ($assetType === 'consumable') {
             $query->whereRaw('1 = 0');
         }
 
         if ($status === 'loan_available') {
-            $query->whereNull(
-                'loan_histories.loan_history_id'
-            );
+            $query->whereHas('assetItems', function ($query) {
+                $query->where('status', 'available');
+            });
         }
 
         if ($status === 'loan_unavailable') {
-            $query->wherenotNull(
-                'loan_histories.loan_history_id',
-            );
+            $query->whereDoesntHave('assetItems', function ($query) {
+                $query->where('status', 'available');
+            });
         }
 
         return $query
@@ -198,9 +204,9 @@ class Asset extends Model
         }
 
         if ($status === 'consumable_need_to_order') {
-            $query->where(
+            $query->whereColumn(
                 'stock',
-                '>',
+                '<',
                 'min_stock',
             );
         }

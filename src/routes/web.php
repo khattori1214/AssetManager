@@ -7,7 +7,7 @@ use App\Http\Controllers\TopController;
 use App\Http\Controllers\UsageHistoryController;
 use App\Http\Controllers\AssetManagementController;
 use App\Http\Controllers\UserManagementController;
-
+use App\Http\Controllers\AssetItemController;
 
 
 Route::get('/', function () {
@@ -73,5 +73,25 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/user/edit/{user}', [UserManagementController::class, 'edit']);
 
     Route::put('/admin/user/edit/{user}', [UserManagementController::class, 'editUser']);
-});
 
+    // 個体登録画面の表示
+    Route::get('/admin/asset-items/create', [AssetItemController::class, 'create']);
+
+    Route::post('/admin/asset-items', [AssetItemController::class, 'store']);
+
+    // 個体一覧・検索画面一覧
+    Route::get('/admin/asset-items',[AssetItemController::class,'index']);
+
+    // 個体詳細画面を表示
+    Route::get('/admin/asset-items/{assetItem}',[AssetItemController::class,'show']);
+
+    // 個体編集画面を表示
+    Route::get('/admin/asset-items/{assetItem}/edit',[AssetItemController::class,'edit']);
+
+    // 個体編集を行う
+    Route::put('/admin/asset-items/{assetItem}',[AssetItemController::class,'update']);
+    
+    // 状態変更を行う
+    Route::patch('/admin/asset-items/{assetItem}/status',[AssetItemController::class,'updateStatus']);
+
+});

@@ -14,7 +14,7 @@ class UsageHistoryController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $userId=$user->user_id;
+        $userId = $user->user_id;
         $consumableHistoryData = ConsumableHistory::historyData($user);
         $loanHistoryData = LoanHistory::historyData($user);
         $pastLoanHistoryData = LoanHistory::pastHistoryData($user);
@@ -29,25 +29,20 @@ class UsageHistoryController extends Controller
 
     public function returnAsset(Request $request)
     {
-        $loanHistoryId = $request->input('loan_history_id');
         $user = Auth::user();
-        $loanHistory=LoanHistory::where('loan_history_id', $loanHistoryId)
-            ->where('user_id', $user->user_id)
-            ->whereNull('return_date')
-            ->first();
+        $validated=$request->validate(['loan_history_id'=>['required','integer'],]);
+        $loanHistoryId = $validated['loan_history_id'];
 
-        $updated = $loanHistory->returnAsset(
+        loanHistory::returnAsset(
             $user,
+            $loanHistoryId,
         );
 
-        if ($updated) {
-            return redirect('/histories')
-                ->with('success', '返却が完了しました。');
-        }
-        return redirect('/histories')
-            ->with('error', '返却処理を実行できませんでした。');
+        return back()->with(
+            'success',
+            '返却が完了しました。'
+        );
     }
-
 }
 
 

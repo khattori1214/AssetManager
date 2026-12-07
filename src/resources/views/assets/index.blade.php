@@ -118,6 +118,8 @@
                     <th>状態</th>
                     <th>最大貸出期間</th>
                     <th>操作</th>
+                    <th>利用可能数</th>
+                    <th>社内管理番号</th>
                 </tr>
             </thead>
 
@@ -128,11 +130,12 @@
                         <td>{{ $asset->asset_name }}</td>
                         <td>{{ $asset->category_name }}</td>
 
+                        {{-- 貸出状態 --}}
                         <td>
-                            @if ($asset->is_borrowed)
-                                貸出中
-                            @else
+                            @if ($asset->available_count > 0)
                                 利用可能
+                            @else
+                                貸出不可
                             @endif
                         </td>
 
@@ -141,43 +144,65 @@
                         <td>
                             <button type="button"
                                 onclick="document.getElementById('borrowModal{{ $asset->asset_id }}').showModal()"
-                                @disabled($asset->is_borrowed || $isLocked)>
+                                @disabled($asset->available_count === 0 || $isLocked)>
 
-                                @if ($asset->is_borrowed)
-                                    貸出中
-                                @else
+                                @if ($asset->available_count > 0)
                                     借りる
+                                @else
+                                    貸出中
                                 @endif
                             </button>
 
-                            {{-- ロック理由だけボタンの外に表示 --}}
-                            @if (!$asset->is_borrowed && $isLocked)
-                                <p class="disabled-reason">
-                                    返却期限を7日以上超過しているため借りることができません。
-                                </p>
-                            @endif
+                            {{-- 利用可能数 --}}
+                        <td>
+                            {{ $asset->available_count }}
+                        </td>
+
+                        {{-- 社内管理番号 --}}
+                        <td>
+                            @foreach ($asset->assetItems as $assetItem)
+                                <p>{{ $assetItem->management_no }}</p>
+                            @endforeach
+                        </td>
+
+                        {{-- ロック理由だけボタンの外に表示 --}}
+                        @if ($asset->available_count > 0 && $isLocked)
+                            <p class="disabled-reason">
+                                返却期限を7日以上超過しているため借りることができません。
+                            </p>
+                        @endif
 
 
-                            <dialog id="borrowModal{{ $asset->asset_id }}">
-                                <h2>貸出確認</h2>
+                        <dialog id="borrowModal{{ $asset->asset_id }}">
+                            <h2>貸出確認</h2>
 
-                                <p>
-                                    「{{ $asset->asset_name }}」を借りますか？
-                                </p>
+                            <p>
+                                「{{ $asset->asset_name }}」を借りますか？
+                            </p>
 
-                                <form method="post" action="/assets/borrow">
-                                    @csrf
+                            <form method="post" action="/assets/borrow">
+                                @csrf
 
-                                    <input type="hidden" name="asset_id" value="{{ $asset->asset_id }}">
+                                <label>管理番号</label>
+                                <select name="asset_item_id" required>
+                                    @foreach ($asset->assetItems as $assetItem)
+                                        <option value="{{ $assetItem->asset_item_id }}">
+                                            {{ $assetItem->management_no }}
+                                        </option>
+                                    @endforeach
+                                </select>
 
-                                    <button type="submit">借りる</button>
+                                <button type="submit">借りる</button>
 
-                                    <button type="button" class="cancel-button"
-                                        onclick="document.getElementById('borrowModal{{ $asset->asset_id }}').close()">
-                                        キャンセル
-                                    </button>
-                                </form>
-                            </dialog>
+                                <button type="button" class="cancel-button"
+                                    onclick="document.getElementById('borrowModal{{ $asset->asset_id }}').close()">
+                                    キャンセル
+                                </button>
+                            </form>
+                        </dialog>
+                        </td>
+
+                        <td>
                         </td>
                     </tr>
                 @empty

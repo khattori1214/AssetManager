@@ -66,6 +66,18 @@
                             ユーザー一覧・登録・編集画面<br>【管理者のみ】
                         </a>
                     </li>
+
+                    <li>
+                        <a href="/admin/asset-items/create">
+                           個体登録画面<br>【管理者のみ】
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="/admin/asset-items">
+                           個体一覧・検索/個体詳細/個体編集画面<br>【管理者のみ】
+                        </a>
+                    </li>
                 @endif
             </ul>
 

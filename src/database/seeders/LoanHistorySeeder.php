@@ -17,7 +17,7 @@ class LoanHistorySeeder extends Seeder
     {
         LoanHistory::create([
             'user_id' => 1,
-            'asset_id' => 2,
+            'asset_item_id' => 2,
             'loan_date' => Carbon::now()->subDays(10),
             'due_date' => Carbon::now()->addDays(4)->toDateString(),
             'return_date' => null,
@@ -26,7 +26,7 @@ class LoanHistorySeeder extends Seeder
         // 返却済みデータ
         LoanHistory::create([
             'user_id' => 1,
-            'asset_id' => 3,
+            'asset_item_id' => 1,
             'loan_date' => Carbon::now()->subDays(20),
             'due_date' => Carbon::now()->subDays(6)->toDateString(),
             'return_date' => Carbon::now()->subDays(8),
