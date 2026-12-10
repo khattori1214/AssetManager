@@ -6,6 +6,7 @@ use App\Models\ConsumableHistory;
 use App\Models\LoanHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 
 class UsageHistoryController extends Controller
@@ -30,13 +31,21 @@ class UsageHistoryController extends Controller
     public function returnAsset(Request $request)
     {
         $user = Auth::user();
-        $validated=$request->validate(['loan_history_id'=>['required','integer'],]);
+        $validated = $request->validate(['loan_history_id' => ['required', 'integer'],]);
         $loanHistoryId = $validated['loan_history_id'];
 
-        loanHistory::returnAsset(
-            $user,
-            $loanHistoryId,
-        );
+        $history = LoanHistory::wherekey($loanHistoryId)
+            ->where('user_id', $user->user_id)
+            ->whereNull('return_date')
+            ->first();
+
+        if (!$history) {
+            throw ValidationException::withMessages([
+                'error' => '返却できる貸出履歴が見つかりません。'
+            ]);
+        }
+
+        $history->returnAsset($user);
 
         return back()->with(
             'success',

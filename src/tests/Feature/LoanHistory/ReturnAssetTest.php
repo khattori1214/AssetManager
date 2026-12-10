@@ -57,10 +57,12 @@ class ReturnAssetTest extends TestCase
         $beforeCount = LoanHistory::count();
 
         // 実行
-        $returned = LoanHistory::returnAsset(
-            $user,
-            $history->loan_history_id
-        );
+        // $returned = LoanHistory::returnAsset(
+        //     $user,
+        //     $history->loan_history_id,
+        // );
+
+        $returned = $history->returnAsset($user);
 
         // DBから取得し直して検証
         $history->refresh();
@@ -89,15 +91,56 @@ class ReturnAssetTest extends TestCase
 
     public function test_他人の貸出履歴は返却できない(): void
     {
+        $user = User::where('user_name', 'U-NORMAL')->firstOrFail();
+
+        $otherUser = User::where('user_name', 'U-OVERDUE7')->firstOrFail();
+
+        $item = AssetItem::where('management_no', 'TEST-LOANED')
+            ->firstOrFail();
+
+        $history = LoanHistory::where('user_id', $user->user_id)
+            ->where('asset_item_id', $item->asset_item_id)
+            ->whereNull('return_date')
+            ->firstOrFail();
+
+        $before = $this->databaseState();
+
+        $this->assertReturnRejected($otherUser, $history);
+
+        $this->assertSame($before, $this->databaseState());
     }
+
 
     public function test_返却済み履歴への要求で再貸出中の個体を返却しない(): void
     {
+        //　返却済み履歴を作成する
+        $user = User::where('user_name', 'U-NORMAL')->firstOrFail();
+        
+        $otherUser = User::where('user_name', 'U-OVERDUE6')->firstOrFail();
+
+        $item = AssetItem::where('management_no', 'TEST-AVAILABLE-LONG')
+            ->firstOrFail();
+
+        $returnedHistory = LoanHistory::where('user_id', $user->user_id)
+            ->where('asset_item_id', $item->asset_item_id)
+            ->whereDate('due_date', '<=', '2026-12-01')
+            ->whereNotNull('return_date')
+            ->firstOrFail();
+
+
+        // 同じ個体を再貸し出しする
+        LoanHistory::borrow($otherUser, $item->asset_item_id);
+
+        // 再貸し出し後の履歴と個体のデータを確認
+        $before = $this->databaseState();
+
+        // 再貸出中の個体を返却する
+        $this->assertReturnRejected($user, $returnedHistory);
+
+        // 拒否後のDBを確認する
+        $this->assertSame($before, $this->databaseState());
     }
 
-    public function test_存在しない貸出履歴は返却できない(): void
-    {
-    }
 
     /**
      * 期待する理由で返却が拒否されたことを確認する。
@@ -105,10 +148,10 @@ class ReturnAssetTest extends TestCase
      */
     private function assertReturnRejected(
         User $user,
-        int $loanHistoryId
+        LoanHistory $history
     ): void {
         try {
-            LoanHistory::returnAsset($user, $loanHistoryId);
+            $history->returnAsset($user);
         } catch (ValidationException $exception) {
             $this->assertSame([
                 'error' => ['返却履歴が見つかりません。'],
@@ -129,13 +172,13 @@ class ReturnAssetTest extends TestCase
             'loan_histories' => DB::table('loan_histories')
                 ->orderBy('loan_history_id')
                 ->get()
-                ->map(fn ($row) => (array) $row)
+                ->map(fn($row) => (array) $row)
                 ->all(),
 
             'asset_items' => DB::table('asset_items')
                 ->orderBy('asset_item_id')
                 ->get()
-                ->map(fn ($row) => (array) $row)
+                ->map(fn($row) => (array) $row)
                 ->all(),
         ];
     }

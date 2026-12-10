@@ -126,23 +126,12 @@ class LoanHistory extends Model
      * 指定した貸出履歴の返却日を現在日時に更新する
      * ここに返却処理と個体状態を更新する処理を行う
      */
-    public static function returnAsset(User $user, int $loanHistoryId): LoanHistory
+    public function returnAsset(User $user): LoanHistory
     {
-        return DB::transaction(function () use ($user, $loanHistoryId) {
-            //貸出履歴を取得
-            $loanHistory = LoanHistory::wherekey($loanHistoryId)
-                ->where('user_id', $user->user_id)
-                ->whereNull('return_date')
-                ->first();
-
-            if (!$loanHistory) {
-                throw ValidationException::withMessages([
-                    'error' => '返却履歴が見つかりません。'
-                ]);
-            }
+        return DB::transaction(function () use ($user) {
 
             // 対象個体を行ロック付きで取得
-            $Item = AssetItem::wherekey($loanHistory->asset_item_id)
+            $Item = AssetItem::whereKey($this->asset_item_id)
                 ->lockForUpdate()
                 ->first();
 
@@ -153,7 +142,7 @@ class LoanHistory extends Model
             }
 
             // 貸出履歴を再度行ロック付きで取得し直す
-            $loanHistory = LoanHistory::wherekey($loanHistoryId)
+            $loanHistory = LoanHistory::wherekey($this->loan_history_id)
                 ->where('user_id', $user->user_id)
                 ->whereNull('return_date')
                 ->lockForUpdate()
@@ -168,7 +157,6 @@ class LoanHistory extends Model
             $loanHistory->return_date = now();
             $loanHistory->save();
 
-            
             $Item->status = AssetItem::STATUS_AVAILABLE;
             $Item->save();
 
