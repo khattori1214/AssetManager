@@ -21,9 +21,6 @@ class AssetManagementController extends Controller
         $loanAssetData = Asset::loanAssetData();
         $consumableAssetData = Asset::consumableAssetData();
 
-        foreach ($loanAssetData as $asset) {
-            $asset->isBorrowed = LoanHistory::isBorrowed($asset);
-        }
 
         $csvData = CsvFile::csvData();
 
@@ -71,7 +68,6 @@ class AssetManagementController extends Controller
             'min_stock' => ['required', 'integer', 'min:0'],
         ]);
 
-        // $asset = new Asset();
         $asset->updateConsumableStock($validated);
 
         return redirect('/admin')

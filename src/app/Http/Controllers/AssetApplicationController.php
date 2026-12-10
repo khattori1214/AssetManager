@@ -125,7 +125,6 @@ class AssetApplicationController extends Controller
     {
         $validated = $request->validated();
         $user = Auth::user();
-        $userId = $user->user_id;
         $assetItemId = $validated['asset_item_id'];
 
         loanHistory::borrow(

@@ -219,20 +219,6 @@ class AssetItem extends Model
         return false;
     }
 
-    // 個体の管理状態変更を実装
-    public function markAsLoaned($assetItemId): void
-    {
-        $this->status = self::STATUS_LOANED;
-        $this->save();
-    }
-
-    // 個体の管理状態変更を実装
-    public function markAsAvailable($assetItemId): void
-    {
-        $this->status = self::STATUS_AVAILABLE;
-        $this->save();
-    }
-
     // 修理を開始できるか
     public function canStartRepair(): bool
     {
@@ -260,5 +246,12 @@ class AssetItem extends Model
         return false;
     }
 
+    public function isAvailable(): bool
+    {
+        if ($this->status === self::STATUS_AVAILABLE) {
+            return true;
+        }
+        return false;
+    }
 
 }

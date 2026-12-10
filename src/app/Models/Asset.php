@@ -57,7 +57,8 @@ class Asset extends Model
     /**
      * 資産IDから貸出カテゴリ情報付きで資産を取得する
      */
-    public static function findLoan(int $assetItemId): ?Asset
+
+    public static function findLoan(int $assetId): ?Asset
     {
         return Asset::join(
             'loan_categories',
@@ -65,13 +66,7 @@ class Asset extends Model
             '=',
             'loan_categories.category_id'
         )
-            ->join(
-                'asset_items',
-                'asset_items.asset_id',
-                '=',
-                'assets.asset_id',
-            )
-            ->where('asset_items.asset_Item_id', $assetItemId)
+            ->where('assets.asset_id', $assetId)
             ->where('assets.asset_type', 'loan')
             ->select(
                 'assets.*',
@@ -79,6 +74,7 @@ class Asset extends Model
             )
             ->first();
     }
+
     /**
      * 消耗品情報を取得する
      */

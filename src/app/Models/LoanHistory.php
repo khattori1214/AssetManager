@@ -126,7 +126,7 @@ class LoanHistory extends Model
      * 指定した貸出履歴の返却日を現在日時に更新する
      * ここに返却処理と個体状態を更新する処理を行う
      */
-    public static function returnAsset(User $user, int $loanHistoryId, ): LoanHistory
+    public static function returnAsset(User $user, int $loanHistoryId): LoanHistory
     {
         return DB::transaction(function () use ($user, $loanHistoryId) {
             //貸出履歴を取得
@@ -168,7 +168,9 @@ class LoanHistory extends Model
             $loanHistory->return_date = now();
             $loanHistory->save();
 
-            $Item->markAsAvailable($Item);
+            
+            $Item->status = AssetItem::STATUS_AVAILABLE;
+            $Item->save();
 
             return $loanHistory;
         });
@@ -192,7 +194,7 @@ class LoanHistory extends Model
                 ]);
             }
 
-            if ($Item->status !== 'available') {
+            if (!$Item->isAvailable()) {
                 throw ValidationException::withMessages([
                     'status' => '現在の状況から貸出できません。'
                 ]);
@@ -203,7 +205,9 @@ class LoanHistory extends Model
                     'error' => '7日以上の貸出期限超過があるため、貸出できません。'
                 ]);
             }
-            $asset = Asset::findLoan($assetItemId);
+
+            $assetId = $Item->asset_id;
+            $asset = Asset::findLoan($assetId);
 
             $dueDate = now()->addDays($asset->max_loan_days);
 
@@ -214,7 +218,8 @@ class LoanHistory extends Model
                 'loan_date' => now(),
             ]);
 
-            $Item->markAsLoaned($assetItemId);
+            $Item->status = AssetItem::STATUS_LOANED;
+            $Item->save();
 
             return $borrowResister;
 
