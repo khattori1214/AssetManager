@@ -150,7 +150,6 @@ class AssetItem extends Model
             $Item->status = self::STATUS_REPAIRING;
 
             $Item->save();
-
         });
     }
 
