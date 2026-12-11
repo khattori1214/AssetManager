@@ -95,11 +95,14 @@ class BorrowAssetTest extends TestCase
         // 準備:以前から借りている資産をつくる
         $overdueAsset = Asset::factory()->loan()->create();
         // 準備:返却期限を7日過ぎても未返却の履歴を作る
+        
+        $overDueDays=config('asset.loan_restriction_overdue_days');
+        
         LoanHistory::factory()->create([
             'user_id' => $borrower->user_id,
             'asset_id' => $overdueAsset->asset_id,
             'loan_date' => now()->subDays(21),
-            'due_date' => now()->subDays(7),
+            'due_date' => now()->subDays($overDueDays),
             'return_date' => null
         ]);
 

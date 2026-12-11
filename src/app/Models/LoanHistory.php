@@ -233,9 +233,11 @@ class LoanHistory extends Model
      */
     public static function isLoanLocked(User $user): bool
     {
+        $overDueDays=config('asset.loan_restriction_overdue_days');
+        
         return LoanHistory::where('user_id', $user->user_id)
             ->wherenull('return_date')
-            ->where('due_date', '<=', today()->subDays(7))
+            ->where('due_date', '<=', today()->subDays($overDueDays))
             ->exists();
     }
 

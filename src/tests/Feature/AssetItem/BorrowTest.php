@@ -192,15 +192,19 @@ class BorrowTest extends TestCase
 
     public function test_返却済み履歴は制限対象外(): void
     {
+        
+        $overDueDays=config('asset.loan_restriction_overdue_days');
+        $cutoffDate=today()->subDays($overDueDays)->toDateString();
+
         $this->seed(BorrowTestSeeder::class);
         $user = User::where('user_name', 'U-NORMAL')
             ->firstOrFail();
         $item = AssetItem::where('management_no', 'TEST-AVAILABLE-SHORT')
             ->firstOrFail();
-
+    
         // 期限が7日以上前の返却済み履歴があることを確認
         $hasReturnedLoan = LoanHistory::where('user_id', $user->user_id)
-            ->whereDate('due_date', '<=', '2026-12-01')
+            ->whereDate('due_date', '<=', $cutoffDate)
             ->whereNotNull('return_date')
             ->exists();
 

@@ -39,6 +39,9 @@ class BorrowTestSeeder extends Seeder
 
         $datetime = new Carbon(self::BASE_DATETIME, config('app.timezone'));
 
+        $overDueDays=config('asset.loan_restriction_overdue_days');
+        // $cutoffDate=today()->subDays($overDueDays)->toDateString();
+        
         // 権限マスタ
         Role::create([
             'role_id' => 1,
@@ -190,7 +193,7 @@ class BorrowTestSeeder extends Seeder
             'user_id' => 2,
             'asset_item_id' => 1006,
             'loan_date' => $datetime->copy()->subDays(10),
-            'due_date' => $datetime->copy()->subDays(7)->toDateString(),
+            'due_date' => $datetime->copy()->subDays($overDueDays)->toDateString(),
             'return_date' => null,
         ]);
 
@@ -199,7 +202,7 @@ class BorrowTestSeeder extends Seeder
             'user_id' => 3,
             'asset_item_id' => 1007,
             'loan_date' => $datetime->copy()->subDays(9),
-            'due_date' => $datetime->copy()->subDays(6)->toDateString(),
+            'due_date' => $datetime->copy()->subDays($overDueDays-1)->toDateString(),
             'return_date' => null,
         ]);
 
@@ -208,7 +211,7 @@ class BorrowTestSeeder extends Seeder
             'user_id' => 1,
             'asset_item_id' => 1002,
             'loan_date' => $datetime->copy()->subDays(21),
-            'due_date' => $datetime->copy()->subDays(7)->toDateString(),
+            'due_date' => $datetime->copy()->subDays($overDueDays)->toDateString(),
             'return_date' => $datetime->copy()->subDays(6),
         ]);
     }
